@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Verify Phone - Flask Auth</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --secondary: #a855f7;
+      --bg: #0f172a;
+      --glass: rgba(255, 255, 255, 0.05);
+      --glass-border: rgba(255, 255, 255, 0.1);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --success: #10b981;
+      --error: #ef4444;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: radial-gradient(circle at top right, #1e1b4b, #0f172a);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .blob {
+      position: absolute;
+      width: 500px;
+      height: 500px;
+      background: linear-gradient(135deg, var(--secondary), var(--primary));
+      filter: blur(80px);
+      opacity: 0.1;
+      z-index: -1;
+      border-radius: 50%;
+      top: 10%;
+      right: 10%;
+    }
+
+    .container {
+      background: var(--glass);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--glass-border);
+      border-radius: 24px;
+      padding: 40px;
+      width: 100%;
+      max-width: 440px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+      animation: fadeIn 0.8s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    h2 {
+      font-size: 28px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      text-align: center;
+    }
+
+    p.subtitle {
+      color: var(--text-muted);
+      font-size: 15px;
+      margin-bottom: 32px;
+      text-align: center;
+    }
+
+    .form-group {
+      margin-bottom: 24px;
+    }
+
+    label {
+      display: block;
+      font-size: 14px;
+      font-weight: 500;
+      margin-bottom: 8px;
+      color: var(--text-muted);
+    }
+
+    input {
+      width: 100%;
+      padding: 14px 16px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      color: white;
+      font-size: 16px;
+      transition: all 0.3s;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: rgba(255, 255, 255, 0.07);
+      box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
+    }
+
+    .btn-submit {
+      width: 100%;
+      padding: 16px;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+      margin-top: 8px;
+    }
+
+    .btn-submit:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.1);
+    }
+
+    .btn-submit:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    #verify-area {
+      margin-top: 32px;
+      padding-top: 32px;
+      border-top: 1px solid var(--glass-border);
+      display: none;
+      animation: slideDown 0.4s ease-out;
+    }
+
+    @keyframes slideDown {
+      from {
+        opacity: 0;
+        transform: translateY(-10px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    #status {
+      margin-top: 24px;
+      font-size: 14px;
+      text-align: center;
+      padding: 12px;
+      border-radius: 10px;
+      display: none;
+    }
+
+    .status-info {
+      background: rgba(59, 130, 246, 0.1);
+      color: #60a5fa;
+      display: block !important;
+    }
+
+    .status-error {
+      background: rgba(239, 68, 68, 0.1);
+      color: #f87171;
+      display: block !important;
+    }
+
+    .status-success {
+      background: rgba(16, 185, 129, 0.1);
+      color: #34d399;
+      display: block !important;
+    }
+
+    .back-link {
+      display: block;
+      text-align: center;
+      margin-top: 24px;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 14px;
+      transition: color 0.3s;
+    }
+
+    .back-link:hover {
+      color: var(--primary);
+    }
+  </style>
+</head>
+
+<body>
+  <div class="blob"></div>
+  <div class="container">
+    <h2>Phone Authentication</h2>
+    <p class="subtitle">Enter your number to receive a secure code</p>
+
+    <div class="form-group">
+      <label for="phone">Phone Number (E.164 format)</label>
+      <input type="tel" id="phone" placeholder="+15555550123" />
+      <button id="send" class="btn-submit">Send OTP Code</button>
+    </div>
+
+    <div id="verify-area">
+      <div class="form-group">
+        <label for="token">6-Digit Verification Code</label>
+        <input type="text" id="token" placeholder="000000" maxlength="6" />
+        <button id="verify" class="btn-submit">Verify & Sign In</button>
+      </div>
+    </div>
+
+    <div id="status"></div>
+
+    <a href="{{ url_for('login') }}" class="back-link">← Back to Login</a>
+  </div>
+
+  <script type="module">
+    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm'
+
+    const SUPABASE_URL = '{{ supabase_url }}' || window.location.origin
+    const SUPABASE_ANON = '{{ supabase_anon }}' || ''
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON)
+
+    const phoneInput = document.getElementById('phone')
+    const btnSend = document.getElementById('send')
+    const btnVerify = document.getElementById('verify')
+    const status = document.getElementById('status')
+    const verifyArea = document.getElementById('verify-area')
+
+    function showStatus(msg, type = 'info') {
+      status.textContent = msg
+      status.className = `status-${type}`
+      status.style.display = 'block'
+    }
+
+    async function sendOtp(phoneNumber) {
+      if (!phoneNumber) { showStatus('Please enter a phone number', 'error'); return }
+
+      btnSend.disabled = true
+      showStatus('Sending verification code...', 'info')
+
+      const { data, error } = await supabase.auth.signInWithOtp({ phone: phoneNumber })
+
+      if (error) {
+        showStatus('Error: ' + error.message, 'error')
+        console.error("OTP Error:", error)
+        btnSend.disabled = false
+      } else {
+        showStatus('Code sent! Check your messages.', 'success')
+        alert("OTP sent successfully!")
+        verifyArea.style.display = 'block'
+        startPolling()
+      }
+    }
+
+    async function verifyOtp(phoneNumber, token) {
+      if (!phoneNumber || !token) { showStatus('Code is required', 'error'); return }
+
+      btnVerify.disabled = true
+      showStatus('Verifying...', 'info')
+
+      try {
+        const { data, error } = await supabase.auth.verifyOtp({
+          phone: phoneNumber,
+          token: token,
+          type: 'sms'
+        })
+
+        if (error) {
+          showStatus('Verification failed: ' + error.message, 'error')
+          btnVerify.disabled = false
+          return
+        }
+
+        const s = await supabase.auth.getSession()
+        const session = s?.data?.session
+
+        if (session?.access_token) {
+          await fetch('/session', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ access_token: session.access_token })
+          })
+          showStatus('Signed in! Redirecting...', 'success')
+          window.location.href = '/dashboard'
+        } else {
+          showStatus('Session missing. Please refresh.', 'error')
+        }
+      } catch (e) {
+        showStatus('System error: ' + e.message, 'error')
+        btnVerify.disabled = false
+      }
+    }
+
+    btnSend.addEventListener('click', () => sendOtp(phoneInput.value.trim()))
+    btnVerify.addEventListener('click', () => verifyOtp(phoneInput.value.trim(), document.getElementById('token').value.trim()))
+
+    function startPolling() {
+      const check = async () => {
+        const s = await supabase.auth.getSession()
+        if (s?.data?.session?.access_token) {
+          await fetch('/session', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ access_token: s.data.session.access_token })
+          })
+          window.location.href = '/dashboard'
+        } else {
+          setTimeout(check, 2500)
+        }
+      }
+      setTimeout(check, 2500)
+    }
+  </script>
+</body>
+
+</html>
